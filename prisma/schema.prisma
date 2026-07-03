@@ -1,0 +1,705 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  employeeId    String?   @unique @map("employee_id")
+  password      String
+  role          String    @default("VENDOR")
+  roleId        String?   @map("role_id")
+  emailVerified DateTime?
+  image         String?
+  isActive      Boolean   @default(true) @map("is_active")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  userRole                Role?                @relation(fields: [roleId], references: [id])
+  vendor                  Vendor?
+  accounts                Account[]
+  sessions                Session[]
+  createdPermissions      RolePermission[]
+  auditLogs               AuditLog[]
+  createdWorkflows        ApprovalWorkflow[]   @relation("WorkflowCreator")
+  assignedSteps           ApprovalStep[]       @relation("StepAssignee")
+  decidedSteps            ApprovalStep[]       @relation("StepDecider")
+  changeRequests          ChangeRequest[]      @relation("ChangeRequester")
+  submittedInvoices       Invoice[]
+  uploadedVendorDocuments VendorDocument[]     @relation("VendorDocumentUploader")
+  raisedQueries           VendorQuery[]        @relation("QueryCreator")
+  receivedQueries         VendorQuery[]        @relation("QueryRecipient")
+  closedQueries           VendorQuery[]        @relation("QueryCloser")
+  queryMessages           VendorQueryMessage[] @relation("QueryMessageAuthor")
+  initiatedVendors        Vendor[]             @relation("VendorInitiator")
+
+  @@map("users")
+}
+
+model Role {
+  id              String   @id @default(cuid())
+  name            String   @unique
+  description     String?
+  isSystemRole    Boolean  @default(false) @map("is_system_role")
+  // Distribution-list / group alias address for role-based workflow notifications.
+  // When set, role-based approval steps email this alias instead of every member.
+  groupAliasEmail String?  @map("group_alias_email")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  users         User[]
+  permissions   RolePermission[]
+  approvalSteps ApprovalStep[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  module      String
+  action      String
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  roles RolePermission[]
+
+  @@unique([module, action])
+  @@map("permissions")
+}
+
+model RolePermission {
+  id           String   @id @default(cuid())
+  roleId       String   @map("role_id")
+  permissionId String   @map("permission_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+  createdBy    String?  @map("created_by")
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  creator    User?      @relation(fields: [createdBy], references: [id])
+
+  @@unique([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?  @map("user_id")
+  actionType String   @map("action_type")
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id")
+  oldValues  Json?    @map("old_values")
+  newValues  Json?    @map("new_values")
+  ipAddress  String?  @map("ip_address")
+  userAgent  String?  @map("user_agent")
+  status     String
+  metadata   Json?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([createdAt])
+  @@index([userId])
+  @@index([actionType])
+  @@index([entityType])
+  @@map("audit_logs")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+model BusinessType {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("business_types")
+}
+
+model PanEntity {
+  id            String   @id @default(cuid())
+  panNumber     String   @unique @map("pan_number")
+  panHolderName String   @map("pan_holder_name")
+  entityType    String?  @map("entity_type")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  vendors Vendor[]
+
+  @@index([panNumber])
+  @@map("pan_entities")
+}
+
+model Vendor {
+  id                     String    @id @default(cuid())
+  userId                 String?   @unique @map("user_id")
+  initiatorId            String    @map("initiator_id")
+  panEntityId            String    @map("pan_entity_id")
+  businessName           String    @map("business_name")
+  natureOfBusiness       String?   @map("nature_of_business")
+  gstNumber              String?   @map("gst_number")
+  gstLegalName           String?   @map("gst_legal_name")
+  gstTradeName           String?   @map("gst_trade_name")
+  gstStatus              String?   @map("gst_status")
+  gstRegistrationDate    DateTime? @map("gst_registration_date")
+  gstLastVerified        DateTime? @map("gst_last_verified")
+  gstVerified            Boolean   @default(false) @map("gst_verified")
+  gstBusinessType        String?   @map("gst_business_type")
+  gstAddress             String?   @map("gst_address")
+  gstCity                String?   @map("gst_city")
+  gstState               String?   @map("gst_state")
+  gstPincode             String?   @map("gst_pincode")
+  isGstCorporateTaxpayer Boolean   @default(true) @map("is_gst_corporate_taxpayer")
+  panNumber              String    @map("pan_number")
+  panHolderName          String    @map("pan_holder_name")
+  msmeNumber             String?   @map("msme_number")
+  msmeType               String?   @map("msme_type")
+  isRegisteredMsme       Boolean   @default(false) @map("is_registered_msme")
+  website                String?   @map("website")
+  // oracleVendorCode: vendor code from the Oracle ERP master. Populated/used by
+  // the bulk-deactivation upload (matched together with panNumber).
+  oracleVendorCode       String?   @map("oracle_vendor_code")
+  // kotakErVendorCode: vendor code assigned by the KotakER InsertVendorData API,
+  // persisted from the response by the outbox KOTAKER subscriber.
+  kotakErVendorCode      String?   @map("kotak_er_vendor_code")
+  // status: see VENDOR_STATUS in lib/vendor/vendor-status.ts
+  status                 String    @default("Pending")
+  // workflowStatus: see APPROVAL_WORKFLOW_STATUS in lib/workflow/approval-workflow-status.ts.
+  // Owned by the workflow engine; null until a workflow is initiated.
+  workflowStatus         String?   @map("workflow_status")
+  createdAt              DateTime  @default(now()) @map("created_at")
+  updatedAt              DateTime  @updatedAt @map("updated_at")
+
+  user           User?               @relation(fields: [userId], references: [id])
+  initiator      User                @relation("VendorInitiator", fields: [initiatorId], references: [id])
+  panEntity      PanEntity           @relation(fields: [panEntityId], references: [id])
+  profile        VendorProfile?
+  contacts       VendorContact[]
+  bankAccounts   VendorBankAccount[]
+  invitations    VendorInvitation[]
+  changeRequests ChangeRequest[]
+  invoices       Invoice[]
+  documents      VendorDocument[]
+  queries        VendorQuery[]
+
+  @@index([panEntityId])
+  @@index([initiatorId])
+  @@index([oracleVendorCode])
+  @@map("vendors")
+}
+
+model VendorProfile {
+  id                 String   @id @default(cuid())
+  vendorId           String   @unique @map("vendor_id")
+  businessAddress    String?  @map("business_address")
+  businessCity       String?  @map("business_city")
+  businessState      String?  @map("business_state")
+  businessPostalCode String?  @map("business_postal_code")
+  companyEmail       String?  @map("company_email")
+  companyPhone       String?  @map("company_phone")
+  customerContact    String?  @map("customer_contact")
+  paymentFrequency   String?  @map("payment_frequency")
+  paygroup           String?  @map("paygroup")
+  natureOfExperience String?  @map("nature_of_experience")
+  eInvoice           Boolean? @map("e_invoice")
+
+  isExistingKotakVendor Boolean?           @map("is_existing_kotak_vendor")
+  kotakGroupCompanyId   String?            @map("kotak_group_company_id")
+  kotakGroupCompany     KotakGroupCompany? @relation(fields: [kotakGroupCompanyId], references: [id], onDelete: Restrict)
+
+  isRelatedToBroker Boolean? @map("is_related_to_broker")
+  brokerId          String?  @map("broker_id")
+  brokerName        String?  @map("broker_name")
+
+  isRelatedToEmployee Boolean? @map("is_related_to_employee")
+  relatedEmployeeId   String?  @map("related_employee_id")
+  relatedEmployeeName String?  @map("related_employee_name")
+
+  backgroundChecksPerformed Boolean? @map("background_checks_performed")
+  backgroundChecksRemarks   String?  @map("background_checks_remarks")
+
+  isVendorReferred       Boolean? @map("is_vendor_referred")
+  referredByEmployeeId   String?  @map("referred_by_employee_id")
+  referredByEmployeeName String?  @map("referred_by_employee_name")
+
+  reasonForVendorSelection String? @map("reason_for_vendor_selection")
+
+  riskAssessmentAnswers Json?    @map("risk_assessment_answers")
+  riskTotalScore        Decimal? @map("risk_total_score") @db.Decimal(4, 3)
+  riskCategory          String?  @map("risk_category")
+  riskConfigVersion     Int?     @map("risk_config_version")
+
+  // registrationDraft: snapshot of the vendor self-registration wizard's in-progress
+  // formData (banks/paygroup/documents/MSME), saved via the "Save" button so the vendor
+  // can close the tab and resume later. Purely a save/resume convenience — the real rows
+  // are still written from the in-memory wizard state at final submit.
+  registrationDraft Json? @map("registration_draft")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+
+  @@index([kotakGroupCompanyId])
+  @@index([riskCategory])
+  @@map("vendor_profiles")
+}
+
+model VendorContact {
+  id          String   @id @default(cuid())
+  vendorId    String   @map("vendor_id")
+  contactName String   @map("contact_name")
+  email       String
+  phoneNumber String   @map("phone_number")
+  isPrimary   Boolean  @default(false) @map("is_primary")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+
+  @@map("vendor_contacts")
+}
+
+model State {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  code      String   @unique
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  bankAccounts VendorBankAccount[]
+
+  @@map("states")
+}
+
+model BankMaster {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  code      String   @unique
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  bankAccounts VendorBankAccount[]
+
+  @@map("bank_masters")
+}
+
+model KotakGroupCompany {
+  id        String   @id @default(cuid())
+  companyId Int      @unique @map("company_id")
+  name      String
+  flag      Boolean  @default(true) @map("flag")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  vendorProfiles VendorProfile[]
+
+  @@map("kotak_group_companies")
+}
+
+enum BankVerificationStatus {
+  NOT_VERIFIED
+  PENDING
+  VERIFIED
+  NAME_MISMATCH
+  INVALID
+  FAILED
+}
+
+model VendorBankAccount {
+  id                String   @id @default(cuid())
+  vendorId          String   @map("vendor_id")
+  bankMasterId      String?  @map("bank_master_id")
+  bankName          String   @map("bank_name")
+  accountNumber     String   @map("account_number")
+  ifscCode          String   @map("ifsc_code")
+  accountHolderName String   @map("account_holder_name")
+  accountType       String   @map("account_type")
+  address           String?
+  stateId           String?  @map("state_id")
+  city              String?
+  pinCode           String?  @map("pin_code")
+  crn               String?
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  verificationStatus        BankVerificationStatus @default(NOT_VERIFIED) @map("verification_status")
+  razorpayFavId             String?                @unique @map("razorpay_fav_id")
+  razorpayFaId              String?                @map("razorpay_fa_id")
+  razorpayContactId         String?                @map("razorpay_contact_id")
+  registeredName            String?                @map("registered_name")
+  nameMatchScore            Int?                   @map("name_match_score")
+  verifiedAt                DateTime?              @map("verified_at")
+  verificationFailureReason String?                @map("verification_failure_reason")
+  verificationAttemptCount  Int                    @default(0) @map("verification_attempt_count")
+
+  vendor     Vendor      @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  bankMaster BankMaster? @relation(fields: [bankMasterId], references: [id])
+  state      State?      @relation(fields: [stateId], references: [id])
+
+  @@index([razorpayFavId])
+  @@index([verificationStatus])
+  @@map("vendor_bank_accounts")
+}
+
+model VendorInvitation {
+  id          String    @id @default(cuid())
+  token       String    @unique @default(cuid())
+  email       String
+  vendorId    String?   @map("vendor_id")
+  status      String    @default("Pending")
+  expiresAt   DateTime  @map("expires_at")
+  submittedAt DateTime? @map("submitted_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  createdBy   String?   @map("created_by")
+
+  gstNumber           String?   @map("gst_number")
+  gstLegalName        String?   @map("gst_legal_name")
+  gstTradeName        String?   @map("gst_trade_name")
+  gstStatus           String?   @map("gst_status")
+  gstRegistrationDate DateTime? @map("gst_registration_date")
+  gstBusinessType     String?   @map("gst_business_type")
+  gstAddress          String?   @map("gst_address")
+  gstCity             String?   @map("gst_city")
+  gstState            String?   @map("gst_state")
+  gstPincode          String?   @map("gst_pincode")
+  gstVerified         Boolean   @default(false) @map("gst_verified")
+  gstVerifiedAt       DateTime? @map("gst_verified_at")
+
+  vendor Vendor? @relation(fields: [vendorId], references: [id])
+
+  @@index([token])
+  @@index([email])
+  @@index([gstNumber])
+  @@map("vendor_invitations")
+}
+
+model WorkflowDefinition {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  entityType  String
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  steps       Json
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  workflows ApprovalWorkflow[]
+
+  @@map("workflow_definitions")
+}
+
+model ApprovalWorkflow {
+  id                   String    @id @default(cuid())
+  workflowDefinitionId String    @map("workflow_definition_id")
+  entityType           String
+  entityId             String    @map("entity_id")
+  currentStepNumber    Int       @default(1) @map("current_step_number")
+  status               String    @default("IN_PROGRESS")
+  startedAt            DateTime  @default(now()) @map("started_at")
+  completedAt          DateTime? @map("completed_at")
+  createdBy            String    @map("created_by")
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
+
+  workflowDefinition WorkflowDefinition @relation(fields: [workflowDefinitionId], references: [id])
+  creator            User               @relation("WorkflowCreator", fields: [createdBy], references: [id])
+  steps              ApprovalStep[]
+
+  @@index([entityType, entityId])
+  @@index([status])
+  @@map("approval_workflows")
+}
+
+model ApprovalStep {
+  id               String    @id @default(cuid())
+  workflowId       String    @map("workflow_id")
+  stepNumber       Int       @map("step_number")
+  stepName         String    @map("step_name")
+  assignedToRoleId String    @map("assigned_to_role_id")
+  assignedToUserId String?   @map("assigned_to_user_id")
+  status           String    @default("PENDING")
+  comments         String?
+  decidedAt        DateTime? @map("decided_at")
+  decidedBy        String?   @map("decided_by")
+  dueDate          DateTime? @map("due_date")
+  escalatedAt      DateTime? @map("escalated_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  workflow       ApprovalWorkflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  assignedToRole Role             @relation(fields: [assignedToRoleId], references: [id])
+  assignedToUser User?            @relation("StepAssignee", fields: [assignedToUserId], references: [id])
+  decider        User?            @relation("StepDecider", fields: [decidedBy], references: [id])
+
+  @@index([workflowId, stepNumber])
+  @@index([status])
+  @@index([assignedToUserId])
+  @@map("approval_steps")
+}
+
+model ChangeRequest {
+  id          String   @id @default(cuid())
+  vendorId    String   @map("vendor_id")
+  changeType  String   @map("change_type")
+  fieldName   String   @map("field_name")
+  oldValue    String?  @map("old_value")
+  newValue    String   @map("new_value")
+  reason      String
+  status      String   @default("PENDING")
+  requestedBy String   @map("requested_by")
+  requestedAt DateTime @default(now()) @map("requested_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  vendor    Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  requester User   @relation("ChangeRequester", fields: [requestedBy], references: [id])
+
+  @@index([vendorId])
+  @@index([status])
+  @@map("change_requests")
+}
+
+model DocumentType {
+  id             String   @id @default(cuid())
+  name           String   @unique
+  isMandatory    Boolean  @default(false) @map("is_mandatory")
+  expiryRequired Boolean  @default(false) @map("expiry_required")
+  displayOrder   Int?     @map("display_order")
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  vendorDocuments VendorDocument[]
+
+  @@map("document_types")
+}
+
+model VendorDocument {
+  id             String   @id @default(cuid())
+  vendorId       String   @map("vendor_id")
+  documentTypeId String   @map("document_type_id")
+  documentUrl    String   @map("document_url")
+  fileName       String   @map("file_name")
+  fileSize       Int      @map("file_size")
+  mimeType       String   @map("mime_type")
+  uploadedBy     String   @map("uploaded_by")
+  uploadedAt     DateTime @default(now()) @map("uploaded_at")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  vendor       Vendor       @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  documentType DocumentType @relation(fields: [documentTypeId], references: [id], onDelete: Restrict)
+  uploader     User         @relation("VendorDocumentUploader", fields: [uploadedBy], references: [id])
+
+  @@index([vendorId])
+  @@index([documentTypeId])
+  @@map("vendor_documents")
+}
+
+model VendorStatus {
+  id           String   @id @default(cuid())
+  name         String   @unique
+  description  String?
+  displayOrder Int?     @map("display_order")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@map("vendor_statuses")
+}
+
+model InvoiceStatus {
+  id           String   @id @default(cuid())
+  name         String   @unique
+  description  String?
+  displayOrder Int?     @map("display_order")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@map("invoice_statuses")
+}
+
+model Invoice {
+  id                 String    @id @default(cuid())
+  vendorId           String    @map("vendor_id")
+  invoiceNumber      String    @map("invoice_number")
+  invoiceDate        DateTime  @map("invoice_date")
+  invoiceAmount      Decimal   @map("invoice_amount") @db.Decimal(15, 2)
+  sgstAmount         Decimal?  @map("sgst_amount") @db.Decimal(15, 2)
+  cgstAmount         Decimal?  @map("cgst_amount") @db.Decimal(15, 2)
+  igstAmount         Decimal?  @map("igst_amount") @db.Decimal(15, 2)
+  totalAmount        Decimal   @map("total_amount") @db.Decimal(15, 2)
+  description        String?
+  documentUrl        String?   @map("document_url")
+  ocrData            Json?     @map("ocr_data")
+  ocrConfidence      Decimal?  @map("ocr_confidence") @db.Decimal(5, 2)
+  ocrProcessedAt     DateTime? @map("ocr_processed_at")
+  isManuallyVerified Boolean   @default(false) @map("is_manually_verified")
+  status             String    @default("Submitted")
+  workflowStatus     String?   @default("PENDING") @map("workflow_status")
+  submittedBy        String    @map("submitted_by")
+  submittedAt        DateTime  @default(now()) @map("submitted_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  vendor    Vendor @relation(fields: [vendorId], references: [id])
+  submitter User   @relation(fields: [submittedBy], references: [id])
+
+  @@unique([vendorId, invoiceNumber])
+  @@index([vendorId])
+  @@index([status])
+  @@index([workflowStatus])
+  @@map("invoices")
+}
+
+model VendorQuery {
+  id         String    @id @default(cuid())
+  vendorId   String    @map("vendor_id")
+  subject    String
+  category   String
+  fieldRef   String?   @map("field_ref")
+  status     String    @default("OPEN")
+  priority   String    @default("NORMAL")
+  createdBy  String    @map("created_by")
+  raisedToId String    @map("raised_to_id")
+  closedBy   String?   @map("closed_by")
+  closedAt   DateTime? @map("closed_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  vendor   Vendor               @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  creator  User                 @relation("QueryCreator", fields: [createdBy], references: [id])
+  raisedTo User                 @relation("QueryRecipient", fields: [raisedToId], references: [id])
+  closer   User?                @relation("QueryCloser", fields: [closedBy], references: [id])
+  messages VendorQueryMessage[]
+
+  @@index([vendorId, status])
+  @@index([raisedToId, status])
+  @@index([createdBy, status])
+  @@map("vendor_queries")
+}
+
+model VendorQueryMessage {
+  id          String   @id @default(cuid())
+  queryId     String   @map("query_id")
+  authorId    String   @map("author_id")
+  body        String
+  messageType String   @default("REPLY") @map("message_type")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  query  VendorQuery @relation(fields: [queryId], references: [id], onDelete: Cascade)
+  author User        @relation("QueryMessageAuthor", fields: [authorId], references: [id])
+
+  @@index([queryId, createdAt])
+  @@map("vendor_query_messages")
+}
+
+// Transactional outbox: vendor events queued for delivery to downstream LOB apps
+// (Oracle ERP, KotakER). An event is written in the same transaction as the vendor
+// state change; an in-process poller delivers each per-subscriber OutboxDelivery row.
+model OutboxEvent {
+  id         String   @id @default(cuid())
+  eventType  String   @map("event_type")  // VENDOR_CREATED | VENDOR_UPDATED
+  entityType String   @map("entity_type") // VENDOR
+  entityId   String   @map("entity_id")   // vendorId
+  payload    Json                          // full vendor snapshot at emit time
+  createdBy  String?  @map("created_by")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  deliveries OutboxDelivery[]
+
+  @@index([entityType, entityId])
+  @@map("outbox_events")
+}
+
+model OutboxDelivery {
+  id            String    @id @default(cuid())
+  eventId       String    @map("event_id")
+  subscriber    String                          // ORACLE_ERP | KOTAKER
+  status        String    @default("PENDING")   // PENDING | SENDING | DELIVERED | FAILED
+  attempts      Int       @default(0)
+  maxAttempts   Int       @default(8) @map("max_attempts")
+  nextAttemptAt DateTime  @default(now()) @map("next_attempt_at")
+  lastError     String?   @map("last_error")
+  deliveredAt   DateTime? @map("delivered_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  event OutboxEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, subscriber])
+  @@index([status, nextAttemptAt])
+  @@map("outbox_deliveries")
+}
+
+// Transactional outbox for workflow approval email notifications. A row is enqueued in the
+// SAME transaction as the approval state change that triggers it, so a notification can
+// never be lost. The email is fully denormalized (recipient/subject/bodies) at enqueue
+// time so the dispatcher just calls sendEmail() — no recipient/content resolution at
+// delivery time. One row per recipient address. Delivered by notification-poller.ts with
+// exponential backoff and dead-lettering, mirroring the vendor OutboxDelivery pattern.
+model NotificationOutbox {
+  id            String    @id @default(cuid())
+  type          String                              // STEP_ASSIGNED | WORKFLOW_COMPLETED | WORKFLOW_REJECTED
+  workflowId    String?   @map("workflow_id")
+  entityType    String    @map("entity_type")       // VENDOR_REGISTRATION | INVOICE | CHANGE_REQUEST
+  entityId      String    @map("entity_id")
+  recipient     String                              // resolved email address
+  subject       String
+  textBody      String    @map("text_body")
+  htmlBody      String    @map("html_body")
+  status        String    @default("PENDING")       // PENDING | SENDING | DELIVERED | FAILED
+  attempts      Int       @default(0)
+  maxAttempts   Int       @default(8) @map("max_attempts")
+  nextAttemptAt DateTime  @default(now()) @map("next_attempt_at")
+  lastError     String?   @map("last_error")
+  deliveredAt   DateTime? @map("delivered_at")
+  createdBy     String?   @map("created_by")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  @@index([status, nextAttemptAt])
+  @@map("notification_outbox")
+}

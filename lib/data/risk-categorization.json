@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "domains": [
+    {
+      "id": "operational-risk",
+      "name": "Operational Risk",
+      "questions": [
+        {
+          "id": "criticality-of-service",
+          "label": "Criticality of service",
+          "weight": 0.25,
+          "options": [
+            { "value": 1, "label": "Normal Business As Usual activity with no impact" },
+            { "value": 2, "label": "Business can run even with limited customer / operational impact or limited reputation risk" },
+            { "value": 3, "label": "It shall have huge impact on customer services or KMAMC's operations or its reputation" }
+          ]
+        },
+        {
+          "id": "difficulty-to-replace-vendor",
+          "label": "Difficulty to replace vendor",
+          "weight": 0.15,
+          "options": [
+            { "value": 1, "label": "Activity is outsourced to multiple Vendors" },
+            { "value": 2, "label": "Alternate Vendor is available / in-house capacity is in place" },
+            { "value": 3, "label": "No alternate Vendor or high dependence on Vendor / no in-house capacity / exit is expensive or difficult" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cyber-and-tech-risk",
+      "name": "Cyber and Tech Risk",
+      "questions": [
+        {
+          "id": "data-access",
+          "label": "Access / Store / Process data",
+          "weight": 0.25,
+          "options": [
+            {
+              "value": 1,
+              "label": "Vendor does not have access or has access only to public data",
+              "helperText": "Public data: Government / Regulatory public records, corporate website content, annual reports, sustainability reports, news/media publications, marketing materials etc."
+            },
+            {
+              "value": 2,
+              "label": "Vendor has access to KMAMC's Internal data",
+              "helperText": "Policy / procedure documents, dashboards, business strategy decks, internal audit reports etc."
+            },
+            {
+              "value": 3,
+              "label": "Vendor has access to KMAMC's Confidential / Customer PII-SPDI / Regulatory / IT and Cybersecurity Data",
+              "helperText": "Aadhaar number, PAN, Passport details, Biometric data (fingerprints, iris scans), Financial account details, Health records, Authentication credentials (passwords, PINs), Sensitive Personal Data (SPDI)"
+            }
+          ]
+        },
+        {
+          "id": "mode-of-access",
+          "label": "Mode of Access",
+          "weight": 0.15,
+          "options": [
+            { "value": 1, "label": "Vendor does not have access to KMAMC's system" },
+            { "value": 2, "label": "Vendor has limited access to KMAMC's system and access controlled by KMAMC (e.g. UAT access, VDI, On-prem)" },
+            { "value": 3, "label": "Vendor has direct access to KMAMC's system / network / staff systems including production system" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cloud-based-service",
+      "name": "Cloud-based service",
+      "questions": [
+        {
+          "id": "cloud-based-service",
+          "label": "Cloud-based service",
+          "weight": 0.10,
+          "options": [
+            { "value": 1, "label": "No Cloud-based outsourcing" },
+            {
+              "value": 2,
+              "label": "Yes — SaaS / PaaS / IaaS",
+              "helperText": "Yes: SaaS (Software as a Service) · Yes: PaaS (Platform as a Service) · Yes: IaaS (Infrastructure as a Service)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "contract-value-risk",
+      "name": "Contract Value risk",
+      "questions": [
+        {
+          "id": "expected-contract-value",
+          "label": "Expected contract value",
+          "weight": 0.05,
+          "options": [
+            { "value": 1, "label": "less than ₹25 lakhs" },
+            { "value": 2, "label": "between ₹25 to ₹75 lakhs" },
+            { "value": 3, "label": "greater than ₹75 lakhs" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "regulatory-risk",
+      "name": "Regulatory Risk",
+      "questions": [
+        {
+          "id": "compliance-with-laws",
+          "label": "Compliance with laws",
+          "weight": 0.05,
+          "options": [
+            {
+              "value": 1,
+              "label": "No Regulatory Dependency",
+              "helperText": "The service does not fall under any specific regulation. Non-performance will not lead to any SEBI or statutory compliance breach."
+            },
+            {
+              "value": 2,
+              "label": "General Regulatory Requirements only",
+              "helperText": "The service requires compliance with general laws like IT Act etc., but non-performance will not directly cause a SEBI compliance breach."
+            },
+            {
+              "value": 3,
+              "label": "Direct SEBI / Regulatory impact",
+              "helperText": "The service is directly linked to SEBI / AMFI / DPDPA Compliance. Non-performance may lead to regulatory breach, reporting delay or penalties. E.g. RTA, KYC/KRA Vendors, Fund accounting, Cyber SOC vendors, etc."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "thresholds": [
+    { "category": "Low",    "max": 1.65 },
+    { "category": "Medium", "max": 2.30 },
+    { "category": "High",   "max": 3.00 }
+  ]
+}

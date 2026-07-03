@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@theme {
+  --color-kotak-red: #FF0000;
+  --color-kotak-blue: #003366;
+  --color-kotak-black: #000000;
+  --color-kotak-grey1: #000000;
+  --color-kotak-grey2: #d1d3d4;
+  --color-kotak-grey3: #ebebec;
+  --color-kotak-white: #FFFFFF;
+  --color-kotak-red2: #FF0000;
+  --color-kotak-red3: #FF0000;
+  --color-kotak-red4: #FF0000;
+  --color-kotak-red5: #CC0000;
+  --color-kotak-blue2: #003366;
+  --color-kotak-blue3: #224466;
+  --color-kotak-blue4: #335577;
+  --color-kotak-blue5: #6699CC;
+  --color-kotak-yellow: #FFCC33;
+  --color-kotak-green: #C1CD23;
+  --color-kotak-olive: #82772D;
+  --color-kotak-teal: #005568;
+
+  --font-kotakSans: 'Frutiger', 'Frutiger LT Pro', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    @apply font-kotakSans text-kotak-black bg-kotak-white;
+  }
+
+  :root {
+    --radius: 0.5rem;
+    --background: 255 255 255;
+    --foreground: 0 0 0;
+    --card: 255 255 255;
+    --card-foreground: 0 0 0;
+    --popover: 255 255 255;
+    --popover-foreground: 0 0 0;
+    --primary: 255 0 0;
+    --primary-foreground: 255 255 255;
+    --secondary: 235 235 236;
+    --secondary-foreground: 0 0 0;
+    --muted: 235 235 236;
+    --muted-foreground: 0 51 102;
+    --accent: 235 235 236;
+    --accent-foreground: 0 0 0;
+    --destructive: 204 0 0;
+    --destructive-foreground: 255 255 255;
+    --border: 209 211 212;
+    --input: 209 211 212;
+    --ring: 255 0 0;
+    --sidebar: 255 255 255;
+    --sidebar-foreground: 0 0 0;
+    --sidebar-primary: 255 0 0;
+    --sidebar-primary-foreground: 255 255 255;
+    --sidebar-accent: 235 235 236;
+    --sidebar-accent-foreground: 0 0 0;
+    --sidebar-border: 209 211 212;
+    --sidebar-ring: 255 0 0;
+  }
+}

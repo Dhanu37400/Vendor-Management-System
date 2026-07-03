@@ -1,0 +1,57 @@
+import * as React from "react"
+import { Slot } from "@radix-ui/react-slot"
+import { cva, type VariantProps } from "class-variance-authority"
+
+import { cn } from "@/lib/utils"
+
+const buttonVariants = cva(
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-kotak-red focus-visible:ring-offset-2",
+  {
+    variants: {
+      variant: {
+        default: "bg-kotak-red text-kotak-white hover:bg-kotak-red5",
+        destructive:
+          "bg-kotak-red5 text-kotak-white hover:bg-kotak-red",
+        outline:
+          "border border-kotak-red bg-kotak-white text-kotak-red hover:bg-kotak-grey3",
+        secondary:
+          "bg-kotak-grey3 text-kotak-black hover:bg-kotak-grey2",
+        ghost:
+          "hover:bg-kotak-grey3 hover:text-kotak-black",
+        link: "text-kotak-blue underline-offset-4 hover:text-kotak-blue5 hover:underline",
+      },
+      size: {
+        default: "h-9 px-4 py-2",
+        sm: "h-8 rounded-md px-3",
+        lg: "h-10 rounded-md px-6",
+        icon: "size-9",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+      size: "default",
+    },
+  }
+)
+
+function Button({
+  className,
+  variant,
+  size,
+  asChild = false,
+  ...props
+}: React.ComponentProps<"button"> &
+  VariantProps<typeof buttonVariants> & {
+    asChild?: boolean
+  }) {
+  const Comp = asChild ? Slot : "button"
+
+  return (
+    <Comp
+      className={cn(buttonVariants({ variant, size, className }))}
+      {...props}
+    />
+  )
+}
+
+export { Button, buttonVariants }

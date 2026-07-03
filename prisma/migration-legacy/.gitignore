@@ -1,0 +1,3 @@
+# Legacy CSV exports contain vendor/user PII — never commit them.
+data/
+*.csv

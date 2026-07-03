@@ -1,0 +1,81 @@
+export const MODULES = {
+  VENDORS: 'vendors',
+  INVOICES: 'invoices',
+  USERS: 'users',
+  DOCUMENTS: 'documents',
+  APPROVALS: 'approvals',
+  REPORTS: 'reports',
+  SETTINGS: 'settings',
+  QUERIES: 'queries',
+  AUDIT: 'audit',
+} as const
+
+export const ACTIONS = {
+  CREATE: 'create',
+  READ: 'read',
+  UPDATE: 'update',
+  DELETE: 'delete',
+  APPROVE: 'approve',
+  REJECT: 'reject',
+  EXPORT: 'export',
+  MANAGE: 'manage',
+  DEACTIVATE: 'deactivate',
+  REPLY: 'reply',
+  CLOSE: 'close',
+  REOPEN: 'reopen',
+} as const
+
+export type Module = typeof MODULES[keyof typeof MODULES]
+export type Action = typeof ACTIONS[keyof typeof ACTIONS]
+export type Permission = `${Module}:${Action}`
+
+export const createPermission = (module: Module, action: Action): Permission => 
+  `${module}:${action}` as Permission
+
+export const PERMISSIONS = {
+  VENDORS_CREATE: createPermission(MODULES.VENDORS, ACTIONS.CREATE),
+  VENDORS_READ: createPermission(MODULES.VENDORS, ACTIONS.READ),
+  VENDORS_UPDATE: createPermission(MODULES.VENDORS, ACTIONS.UPDATE),
+  VENDORS_DELETE: createPermission(MODULES.VENDORS, ACTIONS.DELETE),
+  VENDORS_APPROVE: createPermission(MODULES.VENDORS, ACTIONS.APPROVE),
+  VENDORS_EXPORT: createPermission(MODULES.VENDORS, ACTIONS.EXPORT),
+  VENDORS_DEACTIVATE: createPermission(MODULES.VENDORS, ACTIONS.DEACTIVATE),
+  
+  INVOICES_CREATE: createPermission(MODULES.INVOICES, ACTIONS.CREATE),
+  INVOICES_READ: createPermission(MODULES.INVOICES, ACTIONS.READ),
+  INVOICES_UPDATE: createPermission(MODULES.INVOICES, ACTIONS.UPDATE),
+  INVOICES_DELETE: createPermission(MODULES.INVOICES, ACTIONS.DELETE),
+  INVOICES_APPROVE: createPermission(MODULES.INVOICES, ACTIONS.APPROVE),
+  INVOICES_REJECT: createPermission(MODULES.INVOICES, ACTIONS.REJECT),
+  INVOICES_EXPORT: createPermission(MODULES.INVOICES, ACTIONS.EXPORT),
+  
+  USERS_CREATE: createPermission(MODULES.USERS, ACTIONS.CREATE),
+  USERS_READ: createPermission(MODULES.USERS, ACTIONS.READ),
+  USERS_UPDATE: createPermission(MODULES.USERS, ACTIONS.UPDATE),
+  USERS_DELETE: createPermission(MODULES.USERS, ACTIONS.DELETE),
+  USERS_MANAGE: createPermission(MODULES.USERS, ACTIONS.MANAGE),
+  
+  DOCUMENTS_CREATE: createPermission(MODULES.DOCUMENTS, ACTIONS.CREATE),
+  DOCUMENTS_READ: createPermission(MODULES.DOCUMENTS, ACTIONS.READ),
+  DOCUMENTS_UPDATE: createPermission(MODULES.DOCUMENTS, ACTIONS.UPDATE),
+  DOCUMENTS_DELETE: createPermission(MODULES.DOCUMENTS, ACTIONS.DELETE),
+  DOCUMENTS_APPROVE: createPermission(MODULES.DOCUMENTS, ACTIONS.APPROVE),
+  
+  APPROVALS_READ: createPermission(MODULES.APPROVALS, ACTIONS.READ),
+  APPROVALS_APPROVE: createPermission(MODULES.APPROVALS, ACTIONS.APPROVE),
+  APPROVALS_REJECT: createPermission(MODULES.APPROVALS, ACTIONS.REJECT),
+  
+  REPORTS_READ: createPermission(MODULES.REPORTS, ACTIONS.READ),
+  REPORTS_EXPORT: createPermission(MODULES.REPORTS, ACTIONS.EXPORT),
+  
+  SETTINGS_READ: createPermission(MODULES.SETTINGS, ACTIONS.READ),
+  SETTINGS_MANAGE: createPermission(MODULES.SETTINGS, ACTIONS.MANAGE),
+
+  QUERIES_CREATE: createPermission(MODULES.QUERIES, ACTIONS.CREATE),
+  QUERIES_READ: createPermission(MODULES.QUERIES, ACTIONS.READ),
+  QUERIES_REPLY: createPermission(MODULES.QUERIES, ACTIONS.REPLY),
+  QUERIES_CLOSE: createPermission(MODULES.QUERIES, ACTIONS.CLOSE),
+  QUERIES_REOPEN: createPermission(MODULES.QUERIES, ACTIONS.REOPEN),
+
+  AUDIT_READ: createPermission(MODULES.AUDIT, ACTIONS.READ),
+} as const
