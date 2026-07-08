@@ -169,3 +169,5 @@ Feature-gated (only needed when talking to a real upstream — otherwise the moc
 | Testing     | Vitest                              |
 | Validation  | Zod                                 |
 # vms
+#   V e n d o r - M a n a g e m e n t - S y s t e m  
+ 
